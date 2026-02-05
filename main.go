@@ -74,6 +74,10 @@ func indexHandler(w http.ResponseWriter, r *http.Request) {
 
 // POST /ascii-art
 func asciiArtHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method == "GET" {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+	}
+
 	if r.Method != http.MethodPost {
 		renderError(w, http.StatusMethodNotAllowed, "Method Not Allowed")
 		return
