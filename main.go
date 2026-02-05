@@ -3,47 +3,67 @@ package main
 import (
 	"ascii-art-web/pkg/banner"
 	"ascii-art-web/pkg/render"
+	"bytes"
 	"html/template"
+	"log"
 	"net/http"
 )
 
-// PageData holds data for the normal index page
+/* ---------------- DATA ---------------- */
+
 type PageData struct {
-	Art       string // ASCII art
-	InputText string // user input
-	Banner    string // selected banner
+	Art       string
+	InputText string
+	Banner    string
 }
 
-// renderTemplate renders the main template with the given HTTP status
+/* ---------------- TEMPLATE RENDERING ---------------- */
+
+// renderTemplate renders the index page safely
 func renderTemplate(w http.ResponseWriter, data PageData, status int) {
-	w.WriteHeader(status)
 	tmpl, err := template.ParseFiles("templates/index.html")
 	if err != nil {
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		renderError(w, http.StatusInternalServerError, "Internal Server Error: template parsing failed")
 		return
 	}
-	tmpl.Execute(w, data)
+
+	var buf bytes.Buffer
+	if err := tmpl.Execute(&buf, data); err != nil {
+		renderError(w, http.StatusInternalServerError, "Internal Server Error: template execution failed")
+		return
+	}
+
+	w.WriteHeader(status)
+	w.Write(buf.Bytes())
 }
 
-// renderError renders a standalone error page with status code
+// renderError renders a standalone error page safely
 func renderError(w http.ResponseWriter, status int, message string) {
-	w.WriteHeader(status)
 	tmpl, err := template.ParseFiles("templates/error.html")
 	if err != nil {
 		http.Error(w, message, status)
 		return
 	}
-	data := struct {
+
+	var buf bytes.Buffer
+	if err := tmpl.Execute(&buf, struct {
 		Status  int
 		Message string
 	}{
 		Status:  status,
 		Message: message,
+	}); err != nil {
+		http.Error(w, message, status)
+		return
 	}
-	tmpl.Execute(w, data)
+
+	w.WriteHeader(status)
+	w.Write(buf.Bytes())
 }
 
-// Handler for GET /
+/* ---------------- HANDLERS ---------------- */
+
+// GET /
 func indexHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		renderError(w, http.StatusMethodNotAllowed, "Method Not Allowed")
@@ -52,10 +72,15 @@ func indexHandler(w http.ResponseWriter, r *http.Request) {
 	renderTemplate(w, PageData{Banner: "standard"}, http.StatusOK)
 }
 
-// Handler for POST /ascii-art
+// POST /ascii-art
 func asciiArtHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		renderError(w, http.StatusMethodNotAllowed, "Method Not Allowed")
+		return
+	}
+
+	if err := r.ParseForm(); err != nil {
+		renderError(w, http.StatusBadRequest, "Invalid form data")
 		return
 	}
 
@@ -63,13 +88,15 @@ func asciiArtHandler(w http.ResponseWriter, r *http.Request) {
 	bannerChoice := r.FormValue("banner")
 
 	if text == "" || bannerChoice == "" {
-		renderError(w, http.StatusBadRequest, "Text or Banner missing!")
+		renderError(w, http.StatusBadRequest, "Text or Banner missing")
 		return
 	}
 
+	// IMPORTANT: Treat missing banner as INTERNAL SERVER ERROR
 	b, err := banner.LoadBanner("banners/" + bannerChoice + ".txt")
 	if err != nil {
-		renderError(w, http.StatusNotFound, "Banner not found!")
+		log.Println("Banner loading error:", err)
+		renderError(w, http.StatusInternalServerError, "Internal Server Error: cannot load banner")
 		return
 	}
 
@@ -82,35 +109,47 @@ func asciiArtHandler(w http.ResponseWriter, r *http.Request) {
 	}, http.StatusOK)
 }
 
-// Handler for unmatched URLs (404)
+// 404 for unmatched paths
 func notFoundHandler(w http.ResponseWriter, r *http.Request) {
 	renderError(w, http.StatusNotFound, "Page Not Found")
 }
+
+/* ---------------- 500 RECOVERY ---------------- */
+
+func recoverMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if rec := recover(); rec != nil {
+				log.Println("Recovered panic:", rec)
+				renderError(w, http.StatusInternalServerError, "Internal Server Error")
+			}
+		}()
+		next.ServeHTTP(w, r)
+	})
+}
+
+/* ---------------- MAIN ---------------- */
 
 func main() {
 	mux := http.NewServeMux()
 
 	// Serve static files
-	fs := http.FileServer(http.Dir("./static"))
-	mux.Handle("/static/", http.StripPrefix("/static/", fs))
+	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("./static"))))
 
-	// Routes
+	// Application routes
 	mux.HandleFunc("/", indexHandler)
 	mux.HandleFunc("/ascii-art", asciiArtHandler)
 
-	// Wrap mux to handle unmatched paths
-	server := http.Server{
-		Addr: ":8080",
-		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			h, pattern := mux.Handler(r)
-			if pattern == "" || (pattern == "/" && r.URL.Path != "/") {
-				notFoundHandler(w, r)
-				return
-			}
-			h.ServeHTTP(w, r)
-		}),
-	}
+	// Wrap mux to handle unmatched paths and panic recovery
+	handler := recoverMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h, pattern := mux.Handler(r)
+		if pattern == "" || (pattern == "/" && r.URL.Path != "/") {
+			notFoundHandler(w, r)
+			return
+		}
+		h.ServeHTTP(w, r)
+	}))
 
-	println("Server started at http://localhost:8080")
-	server.ListenAndServe()
+	log.Println("Server started at http://localhost:8080")
+	log.Fatal(http.ListenAndServe("0.0.0.0:8080", handler))
 }
