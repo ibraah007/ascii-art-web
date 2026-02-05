@@ -151,5 +151,5 @@ func main() {
 	}))
 
 	log.Println("Server started at http://localhost:8080")
-	log.Fatal(http.ListenAndServe("0.0.0.0:8080", handler))
+	log.Fatal(http.ListenAndServe(":8080", handler))
 }
