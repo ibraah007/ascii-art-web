@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Error {{.Status}}</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; margin-top: 100px; }
+        h1 { font-size: 60px; color: #e74c3c; }
+        p { font-size: 24px; }
+        a { font-size: 18px; color: #3498db; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <h1>Error {{.Status}}</h1>
+    <p>{{.Message}}</p>
+    <a href="/">Go back to Home</a>
+</body>
+</html>

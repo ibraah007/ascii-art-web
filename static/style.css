@@ -1,0 +1,74 @@
+/* General body styling */
+body {
+    font-family: 'Courier New', monospace;
+    background-color: #1e1e2f;
+    color: #f0f0f0;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    margin: 0;
+    padding: 20px;
+}
+
+/* Container for form and output */
+.container {
+    max-width: 800px;
+    width: 100%;
+    background-color: #2e2e3f;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.5);
+}
+
+/* Heading */
+h1 {
+    text-align: center;
+    color: #ffd700;
+}
+
+/* Form elements */
+form label {
+    font-weight: bold;
+}
+
+textarea {
+    width: 100%;
+    border-radius: 5px;
+    padding: 10px;
+    border: none;
+    font-family: 'Courier New', monospace;
+    font-size: 16px;
+    resize: vertical;
+}
+
+select {
+    padding: 5px;
+    border-radius: 5px;
+    border: none;
+    font-size: 16px;
+}
+
+button {
+    padding: 10px 20px;
+    border-radius: 5px;
+    border: none;
+    background-color: #ffd700;
+    color: #1e1e2f;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background-color: #e6c200;
+}
+
+/* ASCII output */
+.ascii-art {
+    background-color: #111122;
+    color: #00ff00;
+    padding: 15px;
+    margin-top: 20px;
+    border-radius: 5px;
+    overflow-x: auto;
+}

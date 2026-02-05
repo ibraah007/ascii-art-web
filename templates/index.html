@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ASCII Art Web</title>
+    <link rel="stylesheet" type="text/css" href="/static/style.css">
+    <style>
+        .ascii-art { white-space: pre; background: #f4f4f4; padding: 10px; border: 1px solid #ddd; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>ASCII Art Web</h1>
+
+        <form action="/ascii-art" method="POST">
+            <label>Enter text:</label><br>
+            <textarea name="text" rows="5" cols="50" placeholder="Type your text here..." required>{{.InputText}}</textarea><br><br>
+
+            <label>Select banner:</label>
+            <select name="banner">
+                <option value="standard" {{if eq .Banner "standard"}}selected{{end}}>Standard</option>
+                <option value="shadow" {{if eq .Banner "shadow"}}selected{{end}}>Shadow</option>
+                <option value="thinkertoy" {{if eq .Banner "thinkertoy"}}selected{{end}}>Thinkertoy</option>
+            </select><br><br>
+
+            <button type="submit">Render</button>
+        </form>
+
+        <pre class="ascii-art">{{.Art}}</pre>
+    </div>
+</body>
+</html>
